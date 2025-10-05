@@ -2906,6 +2906,27 @@
               "description": "Mitigate account enumeration by making it harder to figure out if an identifier (email, phone number) exists or not. Enabling this setting degrades user experience. This setting does not mitigate all possible attack vectors yet."
             }
           }
+        },
+        "impossible_travel": {
+          "type": "object",
+          "properties": {
+            "mitigate": {
+              "type": "boolean",
+              "default": false,
+              "description": "Mitigate account enumeration by making it harder to figure out if an identifier (email, phone number) exists or not. Enabling this setting degrades user experience. This setting does not mitigate all possible attack vectors yet."
+            },
+            "config": {
+              "type": "object",
+              "properties": {
+                "strictness": {
+                  "type": "string",
+                  "enum": ["default", "strict"],
+                  "default": "default",
+                  "description": "Sets the session and CSRF cookie SameSite."
+                }
+              }
+            }
+          }
         }
       }
     },

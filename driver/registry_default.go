@@ -110,6 +110,10 @@ type RegistryDefault struct {
 	sessionManager   session.Manager
 	sessionTokenizer *session.Tokenizer
 
+	impossibleTravelDetector session.ImpossibleTravelDetector
+	geoLocator               session.GeoLocator
+	locationPersister        session.SessionLocationPersister
+
 	passwordHasher    hash.Hasher
 	passwordValidator password.Validator
 
@@ -582,6 +586,29 @@ func (m *RegistryDefault) SessionManager() session.Manager {
 		m.sessionManager = session.NewManagerHTTP(m)
 	}
 	return m.sessionManager
+}
+
+func (m *RegistryDefault) ImpossibleTravelDetector() session.ImpossibleTravelDetector {
+	if m.impossibleTravelDetector == nil {
+		m.impossibleTravelDetector = session.NewImpossibleTravelDetective(m)
+	}
+	return m.impossibleTravelDetector
+}
+
+func (m *RegistryDefault) GeoLocator() session.GeoLocator {
+	if m.GeoLocator == nil {
+		// todo: get this from config;
+		// ideally, later use maxmind file based local db
+		m.geoLocator = session.NewAPIGeoLocator("my_token", m)
+	}
+	return m.geoLocator
+}
+
+func (m *RegistryDefault) SessionLocationPersister() session.SessionLocationPersister {
+	if m.SessionLocationPersister == nil {
+		m.locationPersister = session.NewInMemoryLocationPersister()
+	}
+	return m.locationPersister
 }
 
 func (m *RegistryDefault) Hydra() hydra.Hydra {

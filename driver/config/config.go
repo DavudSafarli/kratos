@@ -127,6 +127,8 @@ const (
 	ViperKeySelfServiceLoginUI                               = "selfservice.flows.login.ui_url"
 	ViperKeySelfServiceLoginFlowStyle                        = "selfservice.flows.login.style"
 	ViperKeySecurityAccountEnumerationMitigate               = "security.account_enumeration.mitigate"
+	ViperKeySecurityImpossibleTravelMitigate                 = "security.impossible_travel.mitigate"
+	ViperKeySecurityImpossibleTravelStrictness               = "security.impossible_travel.config.strictness"
 	ViperKeySelfServiceLoginRequestLifespan                  = "selfservice.flows.login.lifespan"
 	ViperKeySelfServiceLoginAfter                            = "selfservice.flows.login.after"
 	ViperKeySelfServiceLoginBeforeHooks                      = "selfservice.flows.login.before.hooks"
@@ -1609,4 +1611,19 @@ func (p *Config) SelfServiceLoginFlowIdentifierFirstEnabled(ctx context.Context)
 
 func (p *Config) SecurityAccountEnumerationMitigate(ctx context.Context) bool {
 	return p.GetProvider(ctx).Bool(ViperKeySecurityAccountEnumerationMitigate)
+}
+
+func (p *Config) SecurityImpossibleTravelMitigate(ctx context.Context) bool {
+	return p.GetProvider(ctx).Bool(ViperKeySecurityImpossibleTravelMitigate)
+}
+
+func (p *Config) SecurityImpossibleTravelStrictness(ctx context.Context) string {
+	strictness := p.GetProvider(ctx).String(ViperKeySecurityImpossibleTravelStrictness)
+
+	switch strictness {
+	case "strict":
+		return strictness
+	default:
+		return "default"
+	}
 }

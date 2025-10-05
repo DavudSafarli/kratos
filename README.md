@@ -1,3 +1,122 @@
+
+# Impossible Travel Detection – Technical Challenge
+
+## Overview
+
+This patch introduces **Impossible Travel detection** for Ory Kratos.
+The goal of the feature is to detect suspicious logins from geographically distant locations within a timeframe where legitimate travel would be physically impossible.
+
+* Implemented for **Browser-based Login flows**.
+* Not applied to **API-based flows**, since these are typically server-to-server requests rather than end-user activity.
+* Implementation is configurable, lightweight, and designed to be extendable for production scale.
+* Implementation works for all types of login methods - (password, passwordless, etc.)
+
+---
+
+## Approach & Decisions
+
+### Understanding the Codebase
+
+A significant portion of my time went into:
+
+* Walking through Kratos documentation and project structure.
+* Running an example app to observe login flows.
+* Understanding **browser vs. API flows**, dependency injection patterns, configuration conventions, configurable hooks, and testing practices.
+* Investigating the best place to hook the Impossible Travel check.
+
+Initially, I considered using a configurable **global PostLogin hook**, but this was not viable (`global hooks are added only if no strategy-specific hooks are defined`).
+I integrated the check directly into the **PostLoginHook executor**, guarded by a configuration flag. This way, the detection logic is still executed for all login methods, and only when enabled in the configuration.
+
+### Configuration Design
+
+To make the feature user-friendly and safe:
+
+* **Enabled/disabled with:**
+  `security.impossible_travel.mitigate: true|false`
+* **Strictness configured with:**
+  `security.impossible_travel.config.strictness: default|strict`
+
+I deliberately avoided exposing raw “speed thresholds” as configuration. While speed underlies the detection logic, exposing it would confuse most users and risk misconfiguration, leading to either false positives or false negatives.
+
+### Performance Considerations
+
+The challenge notes that **SQL writes are slow (300–500ms in Ory Network)** and the feature should scale to 10M DAUs.
+To address this, I introduced a new adapter that has a non-sql implementation.
+
+* **SessionLocationPersister** – responsible for storing session location data.
+* Current implementation is **in-memory** for demonstration.
+* In production, this would be backed by a attached resource (DB/Redis/etc.), since services must remain stateless.
+
+---
+
+## Implementation Details
+
+* Code for Impossible Travel detection and related adapters lives in the **`session`** package (as requested in the task).
+* In a real production system, I might place it in a dedicated `security` package.
+* The detector logs whether impossible travel has occurred at the PostLogin step.
+* At this stage, the feature is **informational** only (dry-run, no blocking, no remediation).
+* Depending on product requirements, follow-up actions could include:
+
+  * Blocking login attempts,
+  * Requiring MFA or re-verification,
+  * Alerting administrators.
+
+---
+
+## Testing
+
+I skipped formal testing for this submission, because I already spent beyond 6 hours. I prioritized understanding architecture and providing a working prototype over test coverage.
+
+---
+
+## What’s Missing to Finish the Task
+
+* **Deeper understanding of the project**
+  A better understanding of other flows (Registration, Recovery, Verification) is needed. For example, Registration also creates a Session after successful signup, and those sessions should be included as data points for Impossible Travel detection.
+  Another point: The Session struct can contain multiple Devices. Depending on the reason of this, it may be necessary to compare all device locations within a session rather than just the first one.
+
+* **Configuration for GeoIP providers**
+  Depending on the IP-to-Lat/Lon service used, the system will need to accept additional configuration (e.g., API keys for providers like ipinfo.io).
+
+* **Persistent storage**
+  The current `SessionLocationPersister` is in-memory. In production, this should be replaced with a persistent, distributed backing service (e.g., Postgres, Redis) to ensure scalability and statelessness across nodes.
+  
+* **GeoLocator implementatoin**
+  Currently it uses free ipinfo api. For performance, we can use widely used MaxMind GeoIP2, very fast if using local DB
+
+* **IP detection**
+  Currently it relies of CF-Connecting-IP header, which is captured and stored in Session during #ActivateSession. We need additoinal investigation on how trustworthy is this header, whether it can be spoofed or not.
+
+* **Testing**
+  Verify that the ImpossibleTravelDetector works as expected through unit tests.
+
+
+### Next Steps
+* Decide how to **mitigate** suspicious logins (block, challenge, alert).
+* Expand coverage to all session-creating flows.
+* Possibly change the API design once requirements are clearer.
+
+---
+
+## Closing Notes
+
+Most of my time was invested in **navigating the Kratos codebase** and understanding how to introduce a new security feature in a maintainable way.
+While the coding itself is minimal in this prototype, it demonstrates:
+
+* The ability to locate correct integration points in a the project,
+* Designing APIs and configs with usability and safety in mind,
+
+In a real-world scenario, before implementing a feature like this, I would always:
+- Communicate with the maintainers to verify my understanding of the project and its structure,
+- Discuss the intended approach and integration points,
+- Ask questions, verify requirements, and iterate through several rounds of feedback before making changes.
+
+This ensures that the feature aligns with the overall architecture from the start, and avoids double work.
+---
+---
+---
+
+
 <h1 align="center"><img src="https://raw.githubusercontent.com/ory/meta/master/static/banners/kratos.svg" alt="Ory Kratos - Cloud native Identity and User Management"></h1>
 
 <h4 align="center">

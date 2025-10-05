@@ -55,6 +55,7 @@ const (
 	AttributeKeyFlowID                          semconv.AttributeKey = "FlowID"
 	AttributeKeyFlowRefresh                     semconv.AttributeKey = "FlowRefresh"
 	AttributeKeyFlowRequestedAAL                semconv.AttributeKey = "FlowRequestedAAL"
+	AttributeKeyIsImpossibleTravel              semconv.AttributeKey = "IsImpossibleTravel"
 	AttributeKeyJsonnetInput                    semconv.AttributeKey = "JsonnetInput"
 	AttributeKeyJsonnetOutput                   semconv.AttributeKey = "JsonnetOutput"
 	AttributeKeyLoginRequestedAAL               semconv.AttributeKey = "LoginRequestedAAL"
@@ -111,6 +112,10 @@ func attrOrganizationID(val string) otelattr.KeyValue {
 
 func attrFlowRequestedAAL(val string) otelattr.KeyValue {
 	return otelattr.String(AttributeKeyFlowRequestedAAL.String(), val)
+}
+
+func attrIsImpossibleTravel(val bool) otelattr.KeyValue {
+	return otelattr.Bool(AttributeKeyIsImpossibleTravel.String(), val)
 }
 
 func attSessionExpiresAt(expiresAt time.Time) otelattr.KeyValue {
@@ -238,23 +243,27 @@ type LoginSucceededOpts struct {
 	SessionID, IdentityID, FlowID               uuid.UUID
 	FlowType, RequestedAAL, Method, SSOProvider string
 	IsRefresh                                   bool
+	IsImpossibleTravel                          *bool
 }
 
 func NewLoginSucceeded(ctx context.Context, o *LoginSucceededOpts) (string, trace.EventOption) {
-	return LoginSucceeded.String(),
-		trace.WithAttributes(
-			append(
-				semconv.AttributesFromContext(ctx),
-				semconv.AttrIdentityID(o.IdentityID),
-				attrSessionID(o.SessionID),
-				attrSelfServiceFlowType(o.FlowType),
-				attLoginRequestedAAL(o.RequestedAAL),
-				attLoginRequestedPrivilegedSession(o.IsRefresh),
-				attrSelfServiceMethodUsed(o.Method),
-				attrSelfServiceSSOProviderUsed(o.SSOProvider),
-				attrFlowID(o.FlowID),
-			)...,
-		)
+	attrs := append(
+		semconv.AttributesFromContext(ctx),
+		semconv.AttrIdentityID(o.IdentityID),
+		attrSessionID(o.SessionID),
+		attrSelfServiceFlowType(o.FlowType),
+		attLoginRequestedAAL(o.RequestedAAL),
+		attLoginRequestedPrivilegedSession(o.IsRefresh),
+		attrSelfServiceMethodUsed(o.Method),
+		attrSelfServiceSSOProviderUsed(o.SSOProvider),
+		attrFlowID(o.FlowID),
+	)
+
+	if o.IsImpossibleTravel != nil {
+		attrs = append(attrs, attrIsImpossibleTravel(*o.IsImpossibleTravel))
+	}
+
+	return LoginSucceeded.String(), trace.WithAttributes(attrs...)
 }
 
 func NewRegistrationSucceeded(ctx context.Context, flowID, identityID uuid.UUID, flowType, method, provider string) (string, trace.EventOption) {

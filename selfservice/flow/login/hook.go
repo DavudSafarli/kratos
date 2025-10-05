@@ -28,6 +28,7 @@ import (
 	"github.com/ory/kratos/x"
 	"github.com/ory/kratos/x/events"
 	"github.com/ory/x/otelx"
+	"github.com/ory/x/pointerx"
 )
 
 type (
@@ -59,6 +60,7 @@ type (
 		x.TracingProvider
 		sessiontokenexchange.PersistenceProvider
 		HandlerProvider
+		session.ImpossibleTravelDetectorProvider
 
 		FlowPersistenceProvider
 		HooksProvider
@@ -257,6 +259,18 @@ func (e *HookExecutor) PostLoginHook(
 		return nil
 	}
 
+	// Pointer to distinguish:
+	// nil = not checked, true/false = result of check
+	var isImpossibleTravel *bool
+
+	// No need to run it before PostLogin hooks, as for now, we just want to mark it
+	if f.Type == flow.TypeBrowser && c.SecurityImpossibleTravelMitigate(ctx) {
+		isImpossible, err := e.d.ImpossibleTravelDetector().SaveAndCheck(ctx, i, s)
+		if err != nil {
+			e.d.Logger().WithError(err).Warn("failed to perform ImpossibleTravel detection")
+		}
+		isImpossibleTravel = pointerx.Bool(isImpossible)
+	}
 	if err := e.d.SessionManager().UpsertAndIssueCookie(ctx, w, r, s); err != nil {
 		return errors.WithStack(err)
 	}
@@ -271,7 +285,8 @@ func (e *HookExecutor) PostLoginHook(
 		SessionID:  s.ID,
 		FlowID:     f.ID,
 		IdentityID: i.ID, FlowType: string(f.Type), RequestedAAL: string(f.RequestedAAL), IsRefresh: f.Refresh, Method: f.Active.String(),
-		SSOProvider: provider,
+		SSOProvider:        provider,
+		IsImpossibleTravel: isImpossibleTravel,
 	}))
 
 	if x.IsJSONRequest(r) {
