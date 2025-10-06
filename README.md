@@ -65,7 +65,7 @@ To address this, I introduced a new adapter that has a non-sql implementation.
 
 ## Testing
 
-I skipped formal testing for this submission, because I already spent beyond 6 hours. I prioritized understanding architecture and providing a working prototype over test coverage.
+Due to limited time, I prioritized architecture exploration and providing a prototype. I understand and value Testing, and I would prefer to follow TDD given I had prior knowledge of the codebase/architecture and its conventions.
 
 ---
 
